@@ -178,10 +178,12 @@ function WorkoutLogForm({ date, savedLog, previous, onNewWorkout }: WorkoutLogFo
           if (exercise.skipped) {
             fieldsFrom = previousExercise;
           }
+          const fieldsFromSavedLog = savedLog !== null && !exercise.skipped;
           return (
             <ExerciseFields
               key={exercise.id}
               exercise={fieldsFrom}
+              fromSavedLog={fieldsFromSavedLog}
               startsSkipped={exercise.skipped}
               // A new log starts with empty notes and offers last time's to copy instead.
               startingNote={savedLog === null ? "" : (exercise.note ?? "")}
@@ -215,6 +217,8 @@ function WorkoutLogForm({ date, savedLog, previous, onNewWorkout }: WorkoutLogFo
 
 type ExerciseFieldsProps = {
   exercise: ExerciseLog;
+  // True when `exercise` is this date's saved log rather than an earlier one filling in a new log.
+  fromSavedLog: boolean;
   startsSkipped: boolean;
   startingNote: string;
   previousNote: string | null;
@@ -224,6 +228,7 @@ type ExerciseFieldsProps = {
 
 function ExerciseFields({
   exercise,
+  fromSavedLog,
   startsSkipped,
   startingNote,
   previousNote,
@@ -237,8 +242,11 @@ function ExerciseFields({
     onChangedByCode();
   }
 
-  // Show the routine's sets, or more if the last session logged extra.
-  const rowCount = Math.max(exercise.setCount, exercise.sets.length);
+  // A new log shows the routine's sets; a saved log also keeps any extra sets it logged.
+  let rowCount = exercise.setCount;
+  if (fromSavedLog) {
+    rowCount = Math.max(exercise.setCount, exercise.sets.length);
+  }
   const setNumbers = Array.from({ length: rowCount }, (_, index) => index + 1);
 
   // Every set fits on one row, unless each has a left and a right side to log.
