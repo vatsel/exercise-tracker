@@ -32,7 +32,8 @@ export async function getBodyWeightHistory(): Promise<ChartPoint[]> {
 
 // The total reps each workout logged for each exercise, with the band it used as the series.
 // A per-side set counts the average of its two sides, so it stays comparable to a one-sided set.
-// Exercises never logged are left out; retired ones stay, since their history still shows progress.
+// Days with no reps (a skipped exercise logs 0 reps) are left out, as are exercises with none left.
+// Retired exercises stay, since their history still shows progress.
 export async function getExerciseHistories(): Promise<ExerciseHistory[]> {
   return sql<ExerciseHistory>(
     `select e.id, e.name, json_agg(day order by day.date) as points
@@ -48,6 +49,7 @@ export async function getExerciseHistories(): Promise<ExerciseHistory[]> {
        join exercise_set s on s.workout_exercise_id = we.id
        where we.exercise_id = e.id
        group by we.id, w.date
+       having sum(s.reps + coalesce(s.other_side_reps, s.reps)) > 0
      ) day on true
      group by e.id
      order by e.position`,
